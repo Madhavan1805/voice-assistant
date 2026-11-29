@@ -17,7 +17,7 @@ from .errors import ConfigError
 class AssistantCfg:
     name: str = "Kandy"
     wake_phrases: list[str] = field(
-        default_factory=lambda: ["hey kandy", "hi kandy", "ok kandy", "kandy", "hey candy", "hi candy", "candy"]
+        default_factory=lambda: ["hey kandy", "hi kandy", "ok kandy", "kandy", "hey candy", "hi candy", "candy", "hey kandi", "kandi"]
     )
     wake_required: bool = True
     wake_threshold: float = 0.8       # fuzzy match ratio (STT mishears names)
@@ -63,6 +63,7 @@ class WhisperCfg:
     compute_type: str = "int8"
     beam_size: int = 1
     vad_filter: bool = False
+    initial_prompt: str | None = None  # vocabulary hint; None = "Hey <assistant name>." (helps the wake word)
 
 
 @dataclass

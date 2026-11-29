@@ -43,8 +43,15 @@ def _looks_phantom(text: str, confidence: float) -> bool:
 class FasterWhisperSTT(STTEngine):
     name = "faster-whisper"
 
-    def __init__(self, cfg: WhisperCfg, language: str = "auto", languages: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        cfg: WhisperCfg,
+        language: str = "auto",
+        languages: list[str] | None = None,
+        hint: str | None = None,
+    ) -> None:
         self._cfg = cfg
+        self._hint = cfg.initial_prompt if cfg.initial_prompt is not None else hint
         self._language = None if language in ("", "auto") else language
         self._languages = list(languages or [])
         self._model = None
@@ -91,6 +98,7 @@ class FasterWhisperSTT(STTEngine):
             beam_size=self._cfg.beam_size,
             vad_filter=self._cfg.vad_filter,
             condition_on_previous_text=False,
+            initial_prompt=self._hint or None,
             no_speech_threshold=0.6,
             temperature=0.0,  # no fallback re-decoding: on noisy audio it made each clip 5-10x slower
         )

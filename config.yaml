@@ -3,7 +3,7 @@ log_level: INFO
 
 assistant:
   name: Kandy
-  wake_phrases: ["hey kandy", "hi kandy", "ok kandy", "kandy", "hey candy", "hi candy", "candy"]
+  wake_phrases: ["hey kandy", "hi kandy", "ok kandy", "kandy", "hey candy", "hi candy", "candy", "hey kandi", "kandi"]
   wake_required: true          # false = respond to everything (noisy rooms: keep true)
   followup_window_s: 15        # after a reply, no wake word needed for this long
   skill_timeout_s: 20
@@ -11,12 +11,12 @@ assistant:
 audio:
   sample_rate: 16000
   frame_ms: 30
-  device: null                 # null = system default; see `python main.py --list-devices`
+  device: 8                    # null = system default; see `python main.py --list-devices`
 
 vad:
   backend: auto                # auto | webrtc | energy
   webrtc_aggressiveness: 2     # 0-3 (3 = most aggressive noise rejection)
-  min_rms: 120                 # raise if a noisy room triggers false starts
+  min_rms: 20                  # raise if a noisy room triggers false starts
   start_ratio: 3.0
   stop_ratio: 1.8
   end_silence_ms: 700          # how long a pause ends your sentence
