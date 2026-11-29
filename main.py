@@ -5,6 +5,7 @@
     python main.py --text          # type commands instead of speaking (no audio hardware needed)
     python main.py --wav clip.wav  # run a 16 kHz mono WAV through the full pipeline
     python main.py --list-devices  # show audio devices for audio.device in config.yaml
+    python main.py --mic-test      # find which microphone actually hears you
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import signal
 import sys
 import webbrowser
 
-from assistant.audio.input import ArrayAudioSource, list_devices
+from assistant.audio.input import ArrayAudioSource, list_devices, mic_test
 from assistant.bootstrap import (
     Assistant,
     build_assistant,
@@ -35,6 +36,7 @@ def _parse_args() -> argparse.Namespace:
     mode.add_argument("--wav", metavar="FILE", help="process a 16 kHz mono 16-bit WAV file")
     mode.add_argument("--web", action="store_true", help="open the browser chat UI (no mic needed here)")
     mode.add_argument("--list-devices", action="store_true", help="list audio devices and exit")
+    mode.add_argument("--mic-test", action="store_true", help="find which microphone actually hears you")
     p.add_argument("--port", type=int, default=8765, help="port for --web (default 8765)")
     p.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     return p.parse_args()
@@ -86,6 +88,9 @@ async def _amain(args: argparse.Namespace) -> int:
 
     if args.list_devices:
         print(list_devices())
+        return 0
+    if args.mic_test:
+        print(await asyncio.get_running_loop().run_in_executor(None, mic_test))
         return 0
 
     assistant = build_assistant(cfg)

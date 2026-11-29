@@ -164,3 +164,51 @@ def list_devices() -> str:
     except (ImportError, OSError) as exc:
         return f"sounddevice unavailable: {exc}"
     return str(sd.query_devices())
+
+
+def mic_test(seconds: float = 2.0, sample_rate: int = 16000) -> str:
+    """Record from every input device while the user talks; report which ones hear anything.
+
+    Prints the config line to use for the loudest one. Used by ``main.py --mic-test``.
+    """
+    try:
+        import sounddevice as sd
+    except (ImportError, OSError) as exc:
+        return f"sounddevice unavailable: {exc}"
+    try:
+        hostapis = [h["name"] for h in sd.query_hostapis()]
+        devices = list(enumerate(sd.query_devices()))
+    except Exception as exc:  # noqa: BLE001
+        return f"cannot query audio devices: {exc}"
+
+    rows: list[tuple[float, float, int, str]] = []
+    print(f"Speak continuously for the whole test (~{seconds:.0f}s per device). Say anything: 'testing one two three'…")
+    for idx, dev in devices:
+        if dev["max_input_channels"] < 1:
+            continue
+        api = hostapis[dev["hostapi"]]
+        if api not in ("MME", "Windows DirectSound", "Windows WASAPI", "ALSA", "Core Audio", "JACK Audio Connection Kit"):
+            continue  # WDM-KS devices often refuse shared access
+        name = f"{dev['name']} [{api}]"
+        try:
+            data = sd.rec(int(seconds * sample_rate), samplerate=sample_rate, channels=1,
+                          dtype="int16", device=idx, blocking=True)
+        except Exception as exc:  # noqa: BLE001 - many devices reject 16 kHz mono
+            print(f"  {idx:>3} {name}: cannot open ({str(exc).splitlines()[0][:60]})")
+            continue
+        x = data.astype(np.float32)
+        rms, peak = float(np.sqrt(np.mean(x * x))), float(np.abs(x).max())
+        rows.append((rms, peak, idx, name))
+        bar = "#" * min(40, int(rms / 25))
+        print(f"  {idx:>3} {name}: level {rms:7.1f}  peak {peak:7.0f}  {bar}")
+    if not rows:
+        return "No input device could be opened. Check Windows Settings → Privacy & security → Microphone."
+    rms, peak, idx, name = max(rows)
+    out = [f"\nLoudest: device {idx} — {name} (level {rms:.0f})."]
+    if rms < 15:
+        out.append("Every device is almost silent: the mic is muted/blocked. Check Windows Settings → "
+                   "Privacy & security → Microphone (allow desktop apps) and the mute key (Fn+F4) on the laptop.")
+    else:
+        out.append(f"Put this in config.yaml → audio:   device: {idx}")
+        out.append(f"and set vad: min_rms to about {max(15, int(rms / 4))}.")
+    return "\n".join(out)
